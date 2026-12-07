@@ -86,7 +86,11 @@ ssh ac@bp sudo /opt/cliproxyapi/login-on-bp.sh claude   # prints the URL; 5 minu
 ssh ac@bp 'curl -s "http://127.0.0.1:54545/callback?code=...&state=..."'
 ```
 
-For Codex, use `login-on-bp.sh codex` (callback port 1455).
+The same flow works for `codex` (ChatGPT login, callback port 1455,
+path `/auth/callback`) and `antigravity` (Google login for Gemini, port 51121,
+path `/oauth-callback`). Replace `http://localhost:` with `http://127.0.0.1:`
+in the pasted URL. Upstream removed the Gemini CLI login (commit `78ba8ba73`),
+so Antigravity is the only Google login left.
 
 ## Fork patches
 
@@ -97,11 +101,12 @@ For Codex, use `login-on-bp.sh codex` (callback port 1455).
    catalog fails with `claude[6] has empty id`, every model is
    `unknown provider`, and OAuth logins are saved with empty tokens. The bug
    can be reproduced on x86 with `GOARCH=386`.
-2. **Unregistered `claude-*` models pass through** to Claude OAuth credentials
-   (`internal/registry/claude_passthrough.go`, plus small hooks in
-   `internal/util/provider.go` and `sdk/cliproxy/auth/{conductor_selection,scheduler}.go`).
-   New Claude models work before the remote catalog lists them. Anthropic
-   rejects unknown IDs itself.
+2. **Unregistered models pass through** to the matching OAuth upstream
+   (`internal/registry/model_passthrough.go`, plus small hooks in
+   `internal/util/provider.go` and `sdk/cliproxy/auth/{conductor_selection,scheduler}.go`):
+   `claude-*` → Claude, `gpt-*` / `o<digit>*` → Codex, `gemini-*` → Antigravity.
+   New models work before the remote catalog lists them. The upstream rejects
+   unknown IDs itself.
 
 ## bp DNS note
 
