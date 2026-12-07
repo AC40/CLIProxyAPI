@@ -32,13 +32,23 @@ the upstream merge.
 | `cliproxyapi.service` | `/etc/systemd/system/` | The proxy service, with resource limits. |
 | `var-lib-cliproxyapi-logs.mount` | `/etc/systemd/system/` | Fixed-size log volume. |
 | `cliproxyapi-logcompress.{service,timer}` | `/etc/systemd/system/` | Compresses finished request logs every 15 minutes. |
-| `config.example.yaml` | `/var/lib/cliproxyapi/config.yaml` | Created once. `install-on-bp.sh` fills in the Tailscale IP and a random client key. |
+| `config.example.yaml` | `/var/lib/cliproxyapi/config.yaml` | Created once. `install-on-bp.sh` fills in the Tailscale IP, a random client key and a random management key. |
 | `resolv.conf` | `/etc/cliproxyapi/resolv.conf` | DNS for the proxy only (Pi-hole). |
 | `install-on-bp.sh` | — | Runs on bp as root. Idempotent. |
 | `login-on-bp.sh` | `/opt/cliproxyapi/` | Headless upstream login. |
 
 The config contains the client key, so it stays on bp only (`/var/lib/cliproxyapi/config.yaml`, mode 600).
 It is never committed.
+
+## Dashboard
+
+Open `http://bp.tail22639f.ts.net:8317/management.html` and log in with the
+management key. `install-on-bp.sh` prints the key once when it creates the
+config. bp stores only a bcrypt hash of it, so a lost key must be replaced: put
+a new plaintext `secret-key` into `/var/lib/cliproxyapi/config.yaml` and restart.
+The dashboard is reachable over Tailscale only, the same as the proxy. Anyone with
+the key can change the config and the logins. Usage statistics are kept in memory
+and reset on restart. Panel auto-update is off (`disable-auto-update-panel: true`).
 
 ## Limits (Pi-hole and Tailscale come first)
 

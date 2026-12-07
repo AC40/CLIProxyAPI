@@ -32,7 +32,9 @@ if [ ! -f "$data/config.yaml" ]; then
   key="${PROXY_KEY:-cpa-$(head -c 24 /dev/urandom | base64 | tr -d '/+=' )}"
   tsip="$(ip -4 addr show dev tailscale0 | awk '/inet /{sub("/.*","",$2); print $2; exit}')"
   [ -n "$tsip" ] || { echo "no tailscale IP" >&2; exit 1; }
-  sed -e "s|__TAILSCALE_IP__|$tsip|" -e "s|__PROXY_KEY__|$key|" "$src/config.example.yaml" >"$data/config.yaml"
+  mkey="${MGMT_KEY:-mgmt-$(head -c 24 /dev/urandom | base64 | tr -d '/+=' )}"
+  sed -e "s|__TAILSCALE_IP__|$tsip|" -e "s|__PROXY_KEY__|$key|" -e "s|__MGMT_KEY__|$mkey|" "$src/config.example.yaml" >"$data/config.yaml"
+  echo "management key: $mkey (shown once; the proxy stores only its hash)"
   chown "$svc:$svc" "$data/config.yaml"; chmod 0600 "$data/config.yaml"
   echo "created $data/config.yaml"
 fi

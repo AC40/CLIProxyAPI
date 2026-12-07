@@ -9,10 +9,13 @@ server:
   port: 8317
 
 management:
-  # No management API and no web panel.
-  allow-remote: false
-  secret-key: ""
-  disable-control-panel: true
+  # Dashboard: http://bp.tail22639f.ts.net:8317/management.html (log in with the key).
+  # "Remote" still means Tailscale only, because the server binds to the Tailscale IP.
+  allow-remote: true
+  # install-on-bp.sh fills in a random key; the proxy hashes it on startup.
+  secret-key: "__MGMT_KEY__"
+  disable-control-panel: false
+  disable-auto-update-panel: true
 
 access:
   # Client key. Claude Code sends it as `x-api-key` via ANTHROPIC_CUSTOM_HEADERS.
@@ -34,6 +37,7 @@ observability:
     # The loop image (var-lib-cliproxyapi-logs.mount) is the hard limit above it.
     logs-max-total-size-mb: 3500
   usage:
-    usage-statistics-enabled: false
+    # In-memory request statistics for the dashboard (reset on restart).
+    usage-statistics-enabled: true
   pprof:
     enable: false
