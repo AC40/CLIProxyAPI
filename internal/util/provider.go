@@ -74,6 +74,10 @@ func GetProviderName(modelName string) []string {
 	if len(providers) > 0 {
 		return providers
 	}
+	// Fork: route unregistered claude-* models to Claude OAuth credentials.
+	if registry.IsUnregisteredClaudeModel(modelName) {
+		return []string{"claude"}
+	}
 
 	return providers
 }

@@ -1332,11 +1332,11 @@ func (m *scheduledAuthMeta) supportsModel(modelKey string) bool {
 	if modelKey == "" {
 		return true
 	}
-	if len(m.supportedModelSet) == 0 {
-		return false
+	if _, ok := m.supportedModelSet[modelKey]; ok {
+		return true
 	}
-	_, ok := m.supportedModelSet[modelKey]
-	return ok
+	// Fork: Claude OAuth credentials accept unregistered claude-* models.
+	return m.auth != nil && strings.EqualFold(strings.TrimSpace(m.auth.Provider), "claude") && registry.IsUnregisteredClaudeModel(modelKey)
 }
 
 // upsertEntryLocked updates or inserts one auth entry and rebuilds indexes when ordering changes.

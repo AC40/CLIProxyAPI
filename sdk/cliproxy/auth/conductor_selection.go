@@ -1568,6 +1568,10 @@ func (m *Manager) authSupportsRouteModel(registryRef *registry.ModelRegistry, au
 	if registryRef == nil || auth == nil {
 		return true
 	}
+	// Fork: Claude OAuth credentials accept unregistered claude-* models.
+	if strings.EqualFold(strings.TrimSpace(auth.Provider), "claude") && registry.IsUnregisteredClaudeModel(canonicalModelKey(routeModel)) {
+		return true
+	}
 	if m.usesPublishedModelRoutes(auth) {
 		route := publishedModelRouteForAuth(registryRef, auth, routeModel)
 		return strings.TrimSpace(routeModel) == "" || route.ID != ""
