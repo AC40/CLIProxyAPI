@@ -1,0 +1,60 @@
+[Unit]
+Description=CLIProxyAPI (logging proxy for Claude Code), Tailscale only
+Documentation=https://github.com/AC40/CLIProxyAPI/tree/bp-deploy/deploy/bp
+# The proxy binds to the Tailscale IP, so it must start after tailscaled.
+After=network-online.target tailscaled.service var-lib-cliproxyapi-logs.mount
+Wants=network-online.target tailscaled.service
+Requires=var-lib-cliproxyapi-logs.mount
+# Restart forever; never give up.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=cliproxyapi
+Group=cliproxyapi
+WorkingDirectory=/var/lib/cliproxyapi
+Environment=WRITABLE_PATH=/var/lib/cliproxyapi
+Environment=HOME=/var/lib/cliproxyapi
+Environment=TZ=Europe/Berlin
+# Go runtime: start GC hard before the cgroup limit is reached.
+Environment=GOMEMLIMIT=200MiB
+Environment=GOGC=50
+Environment=GOMAXPROCS=2
+# Wait until tailscale0 has its IP, else the bind fails.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 120); do ip -4 addr show dev tailscale0 2>/dev/null | grep -q "inet 100\\." && exit 0; sleep 1; done; echo "tailscale0 has no IP" >&2; exit 1'
+ExecStart=/opt/cliproxyapi/cli-proxy-api --config /var/lib/cliproxyapi/config.yaml
+Restart=always
+RestartSec=5
+TimeoutStartSec=150
+
+# ---- Pi-hole and Tailscale come first: the proxy dies before they do ----
+MemoryHigh=220M
+MemoryMax=280M
+MemorySwapMax=64M
+OOMScoreAdjust=900
+OOMPolicy=kill
+CPUWeight=20
+Nice=10
+IOWeight=10
+IOSchedulingClass=idle
+TasksMax=256
+LimitNOFILE=8192
+
+# ---- Hardening ----
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/cliproxyapi
+# bp's own DNS (MagicDNS) cannot resolve public names; use Pi-hole.
+BindReadOnlyPaths=/etc/cliproxyapi/resolv.conf:/etc/resolv.conf
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

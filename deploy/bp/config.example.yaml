@@ -1,0 +1,39 @@
+# CLIProxyAPI config for bp (Banana Pi, Tailscale only).
+# Installed as /var/lib/cliproxyapi/config.yaml (mode 0600, owner cliproxyapi).
+# install-on-bp.sh replaces the two placeholders below. NEVER commit real values.
+config-version: 8
+
+server:
+  # Bind only to bp's Tailscale IP. The LAN cannot reach the proxy.
+  host: "__TAILSCALE_IP__"
+  port: 8317
+
+management:
+  # No management API and no web panel.
+  allow-remote: false
+  secret-key: ""
+  disable-control-panel: true
+
+access:
+  # Client key. Claude Code sends it as `x-api-key` via ANTHROPIC_CUSTOM_HEADERS.
+  api-keys:
+    - "__PROXY_KEY__"
+
+oauth:
+  # Upstream logins (claude-*.json, codex-*.json) made with --claude-login / --codex-login.
+  auth-dir: "/var/lib/cliproxyapi/auths"
+
+observability:
+  logs:
+    debug: false
+    # App log goes to stdout -> journald. Request logs go to WRITABLE_PATH/logs.
+    logging-to-file: false
+    # Full request + response log, one file per request.
+    request-log: true
+    # The proxy deletes the oldest *.log / *.log.gz files above this size.
+    # The loop image (var-lib-cliproxyapi-logs.mount) is the hard limit above it.
+    logs-max-total-size-mb: 3500
+  usage:
+    usage-statistics-enabled: false
+  pprof:
+    enable: false

@@ -1,0 +1,14 @@
+# Request logs live on their own fixed-size ext4 image.
+# This is the hard limit: the logs can never use more of the SD card than the image size.
+[Unit]
+Description=CLIProxyAPI request-log volume (fixed-size loop image)
+Before=cliproxyapi.service
+
+[Mount]
+What=/var/lib/cliproxyapi-logs.img
+Where=/var/lib/cliproxyapi/logs
+Type=ext4
+Options=loop,noatime,nodev,nosuid,noexec,commit=60
+
+[Install]
+WantedBy=multi-user.target

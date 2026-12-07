@@ -1,0 +1,17 @@
+[Unit]
+Description=Compress finished CLIProxyAPI request logs
+RequiresMountsFor=/var/lib/cliproxyapi/logs
+
+[Service]
+Type=oneshot
+User=cliproxyapi
+Group=cliproxyapi
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=10
+IOWeight=10
+MemoryMax=64M
+# Finished request logs are *.log. Leave files younger than 10 minutes alone.
+# The proxy's own cleaner (logs-max-total-size-mb) counts *.log and *.log.gz
+# and deletes the oldest first.
+ExecStart=/usr/bin/find /var/lib/cliproxyapi/logs -maxdepth 1 -type f -name '*.log' ! -name 'main*.log' -mmin +10 -exec /usr/bin/gzip -6 -q {} +
